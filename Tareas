@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Lista de Tareas</title>
+
+<style>
+body {
+font-family: Arial;
+padding: 20px;
+}
+
+input {
+display: block;
+margin-bottom: 10px;
+padding: 5px;
+width: 250px;
+}
+
+button {
+padding: 6px 10px;
+margin-bottom: 20px;
+}
+
+li {
+cursor: pointer;
+}
+</style>
+
+</head>
+
+<body>
+
+<h1>Lista de Tareas</h1>
+
+<input id="nombre" placeholder="Nombre de la tarea">
+<input id="desc" placeholder="Descripción">
+
+<button onclick="agregarTarea()">Agregar</button>
+
+<h2>Tareas:</h2>
+<ul id="lista"></ul>
+
+<script>
+
+// 🔴 PON TUS DATOS AQUÍ
+const API_KEY = "https://airtable.com/appsbAQt0erDdEUTg/tblaHoHu5p2QrfUms/viwFwEc9yWAqP9uTy?blocks=hide";
+const BASE_ID = "https://airtable.com/invite/l?inviteId=invM8BKPVyKjSzeeX&inviteToken=5a9f363ce13338e041d58f6d7b9d5d63712ca06cd48e6da34ab46e07b8f90bf9&utm_medium=email&utm_source=product_team&utm_content=transactional-alerts";
+const TABLA = "Tareas";
+
+const URL = `https://api.airtable.com/v0/${BASE_ID}/${TABLA}`;
+
+// 📥 OBTENER TAREAS
+async function obtenerTareas() {
+const res = await fetch(URL, {
+headers: {
+Authorization: `Bearer ${API_KEY}`
+}
+});
+
+const data = await res.json();
+
+const lista = document.getElementById("lista");
+lista.innerHTML = "";
+
+data.records.forEach(tarea => {
+const li = document.createElement("li");
+li.textContent = tarea.fields.Nombre;
+
+// ✅ marcar como completado
+li.onclick = () => completarTarea(tarea.id);
+
+lista.appendChild(li);
+});
+}
+
+// ➕ AGREGAR TAREA
+async function agregarTarea() {
+const nombre = document.getElementById("nombre").value;
+const desc = document.getElementById("desc").value;
+
+await fetch(URL, {
+method: "POST",
+headers: {
+Authorization: `Bearer ${API_KEY}`,
+"Content-Type": "application/json"
+},
+body: JSON.stringify({
+fields: {
+Nombre: nombre,
+Descripción: desc,
+Estado: false
+}
+})
+});
+
+// limpiar inputs
+document.getElementById("nombre").value = "";
+document.getElementById("desc").value = "";
+
+obtenerTareas();
+}
+
+// ✅ COMPLETAR TAREA
+async function completarTarea(id) {
+await fetch(`${URL}/${id}`, {
+method: "PATCH",
+headers: {
+Authorization: `Bearer ${API_KEY}`,
+"Content-Type": "application/json"
+},
+body: JSON.stringify({
+fields: {
+Estado: true
+}
+})
+});
+
+obtenerTareas();
+}
+
+// 🚀 cargar al inicio
+obtenerTareas();
+
+</script>
+
+</body>
+</html>
